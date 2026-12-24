@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FloodPulse AI
 
-## Getting Started
+FloodPulse AI turns scattered flood distress reports into verified, policy-checked, human-approved medical dispatches that anyone can audit.
 
-First, run the development server:
+It is a demonstration set in Bangladesh's monsoon floods. All people, phone numbers, IDs, SOPs and ratios are fictional or illustrative.
+
+## Demo path
+
+1. `/demo-user`: three guided field scenarios with real agent runs.
+2. `/demo-admin`: approve a high-value dispatch, close a corridor, raise the confidence threshold.
+3. `/audit`: trace the decision and verify the hash chain.
+4. `/data`: add a policy and see the next relevant run cite it.
+
+The home page has a Judge Directory covering all 13 routes.
+
+## Quick start
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. `GEMINI_API_KEY` is optional. Put it in `.env.local` to use `gemini-3.8-flash`; without it the rule engine answers in Fallback Mode.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Serve the build |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Type check |
+| `npx tsx scripts/check-engine.ts` | Check the engine's expected results |
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+Client store, then `POST /api/agents/run`: redaction, injection shield, document retrieval, deterministic plan, one model call, validation, response. The client applies approval gates' outcomes and appends audit entries to a SHA-256 hash chain. API routes keep no state.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/lib/ai/engine.ts`: scores, quantities, corridors and gates.
+- `src/lib/ai/pii.ts`: redaction, always on for outgoing model text.
+- `src/lib/store.tsx`: browser state in `localStorage`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The model writes only the recommendation, rationale, signals, confidence and citations. It can lower confidence by at most 0.08. A detected injection skips the model.
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+A standard Next.js project; it can be deployed to Vercel. Set `GEMINI_API_KEY` as a server environment variable if you want live model text. `/prompt` reads `master-prompt.txt` at build time.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Limitations
+
+- Roles are a client-side simulation with no authentication.
+- State lives in one browser's `localStorage`.
+- The audit chain is tamper-evident within one browser, not tamper-proof.
+- PII detection is pattern based and may miss uncued names.
+- Data residency, retention and zero-training controls are simulated.
+- No certification is claimed.
+
+See [docs/GOVERNANCE.md](docs/GOVERNANCE.md).

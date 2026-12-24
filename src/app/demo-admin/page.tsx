@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { DemoAdmin } from "@/components/workspace/DemoAdmin";
 
-export const metadata: Metadata = { title: "Admin demo" };
+export const metadata: Metadata = { title: "Operations admin demo" };
 
 export default function Page() {
-  return <div className="page"><h1 className="h1">Admin demo</h1>{/* PHASE1-STUB */}</div>;
+  return <DemoAdmin />;
 }

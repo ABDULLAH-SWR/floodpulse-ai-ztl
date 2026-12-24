@@ -17,8 +17,8 @@ export const OVERLAP_LIMIT = 60;
 export const ITEMS: Record<ItemId, Item> = {
   ORS: { id: "ORS", name: "ORS sachets", unit: "sachets", unitCostBdt: 6, coldChain: false },
   WATER_TAB: { id: "WATER_TAB", name: "Water purification tablets", unit: "tablets", unitCostBdt: 3, coldChain: false },
-  ANTIVENOM: { id: "ANTIVENOM", name: "Antivenom", unit: "vials", unitCostBdt: 9500, coldChain: false },
-  INSULIN: { id: "INSULIN", name: "Insulin", unit: "vials", unitCostBdt: 620, coldChain: true },
+  ANTIVENOM: { id: "ANTIVENOM", name: "Antivenom vials", unit: "vials", unitCostBdt: 9500, coldChain: false },
+  INSULIN: { id: "INSULIN", name: "Insulin vials", unit: "vials", unitCostBdt: 620, coldChain: true },
   AMOX_DT: { id: "AMOX_DT", name: "Amoxicillin dispersible tablets", unit: "tablets", unitCostBdt: 4, coldChain: false },
   DRESSING: { id: "DRESSING", name: "Wound dressing packs", unit: "packs", unitCostBdt: 45, coldChain: false },
   DELIVERY_KIT: { id: "DELIVERY_KIT", name: "Clean delivery kits", unit: "kits", unitCostBdt: 850, coldChain: false },
@@ -34,6 +34,8 @@ export const DEFAULT_SETTINGS: Settings = {
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const fmt = (n: number) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const nowMs = () => performance.now();
+/** Item name for use inside a sentence. */
+export const itemInText = (id: ItemId) => (id === "ORS" ? ITEMS[id].name : ITEMS[id].name[0].toLowerCase() + ITEMS[id].name.slice(1));
 
 /* ---------- scoring ---------- */
 export function scoreSeverity(i: SeverityInputs): number {
@@ -105,7 +107,7 @@ export function retrieve(query: string, docs: KbDoc[], k = 5): Citation[] {
   const q = new Set(tokenize(query));
   const parsed = docs.map((d) => ({ d, title: new Set(tokenize(d.title)), tags: new Set(tokenize(d.tags.join(" "))), body: new Set(tokenize(d.body)) }));
   const idf = (t: string) => Math.log(1 + docs.length / (1 + parsed.filter((p) => p.title.has(t) || p.tags.has(t) || p.body.has(t)).length));
-  return parsed.map(({ d, title, tags, body }) => {
+  const ranked = parsed.map(({ d, title, tags, body }) => {
     let score = 0;
     q.forEach((t) => {
       const w = (title.has(t) ? 3 : 0) + (tags.has(t) ? 2 : 0) + (body.has(t) ? 1 : 0);
@@ -113,7 +115,9 @@ export function retrieve(query: string, docs: KbDoc[], k = 5): Citation[] {
     });
     const hit = d.body.split(/(?<=[.!?])\s+/).map((s) => ({ s, n: tokenize(s).filter((t) => q.has(t)).length })).sort((a, b) => b.n - a.n)[0];
     return { docId: d.id, title: d.title, snippet: (hit?.s ?? d.body).slice(0, 220), score: round2(score), source: "Rule" as const };
-  }).filter((c) => c.score > 0).sort((a, b) => b.score - a.score || a.docId.localeCompare(b.docId)).slice(0, k);
+  }).filter((c) => c.score > 0).sort((a, b) => b.score - a.score || a.docId.localeCompare(b.docId));
+  // Drop weak matches so a citation list shows what mattered.
+  return ranked.filter((c) => c.score >= ranked[0].score * 0.25).slice(0, k);
 }
 
 /* ---------- stock ---------- */
@@ -133,7 +137,7 @@ export function allocatable(site: Site, item: ItemId, memory: Memory[]): { qty: 
     if (m.pinned && m.effect?.type === "reserve" && m.effect.siteId === site.id && m.effect.item === item) {
       const held = Math.ceil((l.qty * m.effect.pct) / 100);
       qty -= held;
-      applied.push(`${m.id}: hold ${m.effect.pct}% ${ITEMS[item].name} at ${site.id} (${fmt(held)} held back)`);
+      applied.push(`${m.id}: hold ${m.effect.pct}% of ${itemInText(item)} at ${site.id} (${fmt(held)} held back)`);
     }
   }
   return { qty: Math.max(0, Math.floor(qty)), applied };
@@ -196,7 +200,8 @@ function buildPlan(req: RunRequest, incident: Incident, injected: boolean, timin
   for (const n of incident.needs) for (const site of sites) {
     if (site.node === incident.node || !site.stock.some((l) => l.item === n.item)) continue;
     const a = allocatable(site, n.item, memory);
-    a.applied.forEach((x) => { if (!memoryApplied.includes(x)) memoryApplied.push(x); });
+    // Only credit a memory when this site could actually serve the destination.
+    if (pathsBetween(site.node, incident.node, corridors).length) a.applied.forEach((x) => { if (!memoryApplied.includes(x)) memoryApplied.push(x); });
     available.set(`${site.id}|${n.item}`, a.qty);
     const line = site.stock.find((l) => l.item === n.item)!;
     const floor = safetyFloor(site, n.item);
@@ -268,12 +273,12 @@ function buildPlan(req: RunRequest, incident: Incident, injected: boolean, timin
   confidence = round2(Math.max(0.05, confidence));
   timings.dispatch = nowMs() - t;
 
-  const parts = allocations.map((a) => `${fmt(a.qty)} ${ITEMS[a.item].name} from ${a.siteId}`);
+  const parts = allocations.map((a) => `${fmt(a.qty)} ${itemInText(a.item)} from ${a.siteId}`);
   const primary = allocations[0];
   const rulePlan = quarantined
     ? `Quarantined: no stock reserved for ${incident.id}.${overlap > OVERLAP_LIMIT ? ` ${overlap}% overlap with ${dup!.id}.` : ""}`
     : parts.length
-      ? `Send ${parts.join(" + ")} to ${incident.upazila} via ${[...chosenIds].join(", ")}.${shortfall.length ? ` Short by ${shortfall.map((x) => `${fmt(x.qty)} ${ITEMS[x.item].name}`).join(", ")}.` : ""}`
+      ? `Send ${parts.join(" + ")} to ${incident.upazila} via ${[...chosenIds].join(", ")}.${shortfall.length ? ` Short by ${shortfall.map((x) => `${fmt(x.qty)} ${itemInText(x.item)}`).join(", ")}.` : ""}`
       : `No open corridor or eligible stock can serve ${incident.upazila} right now. Escalate to the district lead.`;
 
   const answer: Answer = {
@@ -403,7 +408,7 @@ export function finish(p: Prepared, model: ModelOutput | null, modelMs: number |
   const groundedness = { score: cited ? round2((cited - dropped.length) / cited) : 0, valid: model ? modelValid.length : citations.length, dropped };
   const verdict: SafetyVerdict = { status, reasons, piiRedacted: p.pii, injection: { detected: p.injection.length > 0, matches: p.injection }, groundedness };
 
-  const needsText = incident.needs.map((n) => `${fmt(n.qty)} ${ITEMS[n.item].name}`).join(", ") || "no items listed";
+  const needsText = incident.needs.map((n) => `${fmt(n.qty)} ${itemInText(n.item)}`).join(", ") || "no items listed";
   const fired = a.gates.filter((g) => g.fired);
   const skip = (on: boolean) => (on ? "pass" as const : "skipped" as const);
   const trace: TraceStep[] = [

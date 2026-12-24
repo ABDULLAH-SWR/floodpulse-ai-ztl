@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { AuditView } from "@/components/governance/AuditView";
 
 export const metadata: Metadata = { title: "Audit" };
 
 export default function Page() {
-  return <div className="page"><h1 className="h1">Audit</h1>{/* PHASE1-STUB */}</div>;
+  return <AuditView />;
 }

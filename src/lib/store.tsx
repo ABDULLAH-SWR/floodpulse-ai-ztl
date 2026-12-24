@@ -5,7 +5,7 @@ import type {
   SessionTurn, Settings, Shipment, Site, StockEvidence, WorkflowId,
 } from "@/types/domain";
 import { SHIPMENT_STEPS } from "@/types/domain";
-import { ITEMS, runEngine } from "./ai/engine";
+import { itemInText, ITEMS, runEngine } from "./ai/engine";
 import { maskText, redactPii } from "./ai/pii";
 import { GENESIS, seal, verifyChain, type ChainResult } from "./chain";
 import { buildRequest, initialState } from "./initial";
@@ -102,6 +102,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const saved = load();
     if (saved) update(() => saved);
     sealSeed();
+    // One intentional extra render: storage can only be read after mount, or server and client HTML would differ.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHydrated(true);
   }, [update, sealSeed]);
   useEffect(() => {
@@ -197,7 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const loc = LOCATIONS.find((l) => l.node === site.node);
       const qty = Math.max(1, line.dailyUse * 21 - line.qty);
       const inc: Incident = { id: uid("REB"), title: `${ITEMS[item].name} rebalance for ${site.name}`, upazila: loc?.upazila ?? site.name, district: site.district, node: site.node, destSiteId: siteId,
-        text: `${site.name} has ${num(line.qty)} ${ITEMS[item].name} left and uses ${line.dailyUse} a day. Needs ${num(qty)} to reach 21 days of cover.`, needs: [{ item, qty }], headcount: line.dailyUse * 7, status: "new",
+        text: `${site.name} has ${num(line.qty)} ${itemInText(item)} left and uses ${line.dailyUse} a day. Needs ${num(qty)} to reach 21 days of cover.`, needs: [{ item, qty }], headcount: line.dailyUse * 7, status: "new",
         verification: "verified", signals: ["Clinic stock register", "Daily use record"], reportedAt: now() };
       update((x) => ({ ...x, incidents: [inc, ...x.incidents] }));
       return inc;
@@ -230,7 +232,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const inc: Incident = { id: uid("INC"), title: r.title?.trim() || `New report from ${loc.upazila}`, upazila: loc.upazila, district: loc.district, node: loc.node, text: r.text, needs: r.needs, headcount: r.headcount,
           status: "new", verification: r.signals.length > 1 ? "verified" : "unverified", signals: r.signals, reportedAt: now(), contact: r.contact };
         update((s) => ({ ...s, incidents: [inc, ...s.incidents] }));
-        log({ action: "Report submitted", target: inc.id, district: inc.district, detail: `${r.needs.map((n) => `${num(n.qty)} ${ITEMS[n.item].name}`).join(", ") || "No items"} requested for ${loc.upazila}.` });
+        log({ action: "Report submitted", target: inc.id, district: inc.district, detail: `${r.needs.map((n) => `${num(n.qty)} ${itemInText(n.item)}`).join(", ") || "No items"} requested for ${loc.upazila}.` });
         return inc;
       },
       approve: (id: string, o: { quantities?: number[]; reason?: string } = {}): string | null => {
@@ -242,7 +244,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const edited = !!o.quantities?.some((q, i) => q !== ap.result.answer.allocations[i]?.qty);
         decide(id, { status: "approved", evidence, reason: o.reason });
         log({ action: edited ? "Approval with edited quantity" : "Approval", target: ap.incidentId, district: ap.district, verdict: "approved",
-          detail: `${shipment.allocations.map((a) => `${num(a.qty)} ${ITEMS[a.item].name} from ${a.siteId}`).join(" + ")} released as ${shipment.id}.${o.reason ? ` Reason: ${o.reason}` : ""}` });
+          detail: `${shipment.allocations.map((a) => `${num(a.qty)} ${itemInText(a.item)} from ${a.siteId}`).join(" + ")} released as ${shipment.id}.${o.reason ? ` Reason: ${o.reason}` : ""}` });
         toast(`${ap.incidentId} approved. Shipment ${shipment.id} created.`);
         return shipment.id;
       },

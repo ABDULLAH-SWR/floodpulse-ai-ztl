@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { Workspace } from "@/components/workspace/Workspace";
 
 export const metadata: Metadata = { title: "Workspace" };
 
 export default function Page() {
-  return <div className="page"><h1 className="h1">Workspace</h1>{/* PHASE1-STUB */}</div>;
+  return <Workspace />;
 }

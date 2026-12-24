@@ -20,7 +20,7 @@ export function SlideDeck({ slides, label }: { slides: Slide[]; label: string })
   }, [last]);
   return (
     <section aria-roledescription="slide deck" aria-label={label} data-testid="deck">
-      <div className="card flex min-h-[30rem] flex-col p-6 sm:p-10 lg:min-h-[34rem]" aria-live="polite">
+      <div className="card flex min-h-[28rem] flex-col p-6 sm:p-10 lg:min-h-[32rem]" aria-live="polite">
         <h2 className="text-2xl font-semibold tracking-tight sm:text-4xl">{slides[i].title}</h2>
         <div className="mt-6 min-w-0 flex-1">{slides[i].content}</div>
       </div>

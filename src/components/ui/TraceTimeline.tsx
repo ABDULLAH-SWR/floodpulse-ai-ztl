@@ -21,13 +21,13 @@ export function TraceTimeline({ result, defaultOpen = 0 }: { result: RunResponse
         {result.trace.map((t, i) => (
           <li key={t.agent}>
             <details open={i === defaultOpen} className="group card">
-              <summary className="flex list-none flex-wrap items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
+              <summary className="flex list-none items-start gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-river-50 text-xs font-semibold text-river-800">{i + 1}</span>
-                <span className="min-w-0 flex-1 text-sm font-semibold">{t.name}</span>
-                <SourceTag source={t.source} />
-                <VerdictBadge verdict={t.verdict} />
-                <span className="font-mono text-xs text-slate-600">{ms(t.latencyMs)}</span>
-                <ChevronDown size={16} aria-hidden className="text-slate-500 transition-transform group-open:rotate-180" />
+                <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+                  <span className="text-sm font-semibold">{t.name}</span>
+                  <span className="flex flex-wrap items-center gap-2"><SourceTag source={t.source} /><VerdictBadge verdict={t.verdict} /><span className="font-mono text-xs text-slate-600">{ms(t.latencyMs)}</span></span>
+                </span>
+                <ChevronDown size={16} aria-hidden className="mt-1 shrink-0 text-slate-500 transition-transform group-open:rotate-180" />
               </summary>
               <div className="space-y-3 border-t border-slate-100 px-4 py-3 text-sm">
                 <div><p className="text-xs font-semibold text-slate-600">Input</p><p className="break-words text-slate-800">{mask(t.input)}</p></div>
