@@ -55,18 +55,17 @@ export function ClinicStock() {
           </ResponsiveContainer>
         </div>
       </section>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3">
         {clinics.map((s) => (
           <section key={s.id} className="card min-w-0 p-4">
             <h3 className="font-semibold">{s.name} <span className="text-xs text-slate-600">{s.id}, {s.district}</span></h3>
-            <div className="overflow-x-auto"><table className="w-full"><thead><tr className="border-b border-slate-200">{["Item", "Qty", "Daily use", "Days of cover", "7-day floor", "Expiry", "Cold chain", "Action"].map((h) => <th key={h} className="th whitespace-nowrap">{h}</th>)}</tr></thead>
+            <div className="overflow-x-auto"><table className="w-full"><thead><tr className="border-b border-slate-200">{["Item", "Qty", "Daily use", "Days of cover", "7-day floor", "Expiry", "Cold chain"].map((h) => <th key={h} className="th whitespace-nowrap">{h}</th>)}</tr></thead>
               <tbody>{s.stock.map((l) => {
                 const d = daysOfCover(l.qty, l.dailyUse);
                 const short = d !== null && d < 3;
-                return <tr key={l.item} className="border-b border-slate-100"><td className="td">{ITEMS[l.item].name}</td><td className="td tabular-nums">{num(l.qty)}</td><td className="td tabular-nums">{num(l.dailyUse)}</td>
+                return <tr key={l.item} className="border-b border-slate-100"><td className="td">{ITEMS[l.item].name}{short && <div className="mt-1.5"><button type="button" className="btn-primary btn-sm whitespace-nowrap" disabled={!hydrated || !!busy || !can("run")} onClick={() => find(s.id, l.item)}>{busy === s.id + l.item ? "Searching" : "Find a donor"}</button></div>}</td><td className="td tabular-nums">{num(l.qty)}</td><td className="td tabular-nums">{num(l.dailyUse)}</td>
                   <td className="td whitespace-nowrap tabular-nums">{d ?? "Not used daily"} {short && <Badge className="border-amber-400 bg-amber-50 text-amber-900">Shortage</Badge>}</td>
-                  <td className="td tabular-nums">{num(safetyFloor(s, l.item))}</td><td className="td whitespace-nowrap">{fmtDate(l.expiry)}</td><td className="td">{ITEMS[l.item].coldChain ? "Yes" : "No"}</td>
-                  <td className="td">{short ? <button type="button" className="btn-secondary btn-sm whitespace-nowrap" disabled={!hydrated || !!busy || !can("run")} onClick={() => find(s.id, l.item)}>{busy === s.id + l.item ? "Searching" : "Find a donor"}</button> : <span className="text-slate-600">Covered</span>}</td></tr>;
+                  <td className="td tabular-nums">{num(safetyFloor(s, l.item))}</td><td className="td whitespace-nowrap">{fmtDate(l.expiry)}</td><td className="td">{ITEMS[l.item].coldChain ? "Yes" : "No"}</td></tr>;
               })}</tbody></table></div>
           </section>
         ))}

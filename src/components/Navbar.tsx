@@ -29,7 +29,7 @@ export function Navbar() {
         <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           <span className="hidden md:inline-flex"><EngineBadge engine={state.lastEngine} /></span>
           <label className="sr-only" htmlFor="role">Role</label>
-          <select id="role" data-testid="role" value={state.role} onChange={(e) => setRole(e.target.value as Role)} className="min-h-8 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs sm:w-52 sm:flex-none">
+          <select id="role" data-testid="role" value={state.role} onChange={(e) => setRole(e.target.value as Role)} className="min-h-8 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs sm:w-56 sm:flex-none">
             {PERSONAS.map((p) => <option key={p.role} value={p.role}>{p.title}: {p.name}</option>)}
           </select>
           <button type="button" aria-pressed={masked} disabled={locked} onClick={() => setPiiMask(!state.piiMask)} title={locked ? "Always masked for auditors" : "Changes the screen only. Model calls are always redacted."} className="btn-secondary btn-sm shrink-0">
