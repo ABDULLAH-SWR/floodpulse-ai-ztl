@@ -1,0 +1,15 @@
+export const ROUTES = [
+  { href: "/", name: "Home", check: "Live KPI strip, district map, three workflow entry cards and system health." },
+  { href: "/app", name: "Workspace", check: "Submit a report, run the agents, open the trace and move a shipment." },
+  { href: "/demo-user", name: "Field demo", check: "Three one-click scenarios that make real agent runs." },
+  { href: "/demo-admin", name: "Admin demo", check: "Approve antivenom, close a corridor, watch the confidence gate fire." },
+  { href: "/admin", name: "Admin", check: "Thresholds, automations, roles and the approval queue with stock evidence." },
+  { href: "/data", name: "Data and policies", check: "Add a policy and see the next run cite it. Export or purge data." },
+  { href: "/security", name: "Security", check: "Test PII redaction and the injection shield with your own text." },
+  { href: "/architecture", name: "Architecture", check: "How a report moves from the browser to an audited decision." },
+  { href: "/presentation", name: "Presentation", check: "Eight slides. Use the arrow keys." },
+  { href: "/pitchdeck", name: "Pitch deck", check: "Ten slides, with every estimate marked as an assumption." },
+  { href: "/audit", name: "Audit", check: "Filter entries, verify the hash chain and open the public ledger." },
+  { href: "/prompt", name: "Prompt", check: "The full build prompt, and where each requirement lives." },
+  { href: "/docs", name: "Docs", check: "Quick start, agent reference, API examples and known limitations." },
+] as const;
